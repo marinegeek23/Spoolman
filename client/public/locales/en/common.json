@@ -218,6 +218,35 @@
             "last_used": "Last used {{date}}"
         }
     },
+    "assist": {
+        "look_up": "Look up",
+        "loading": "Looking up… {{seconds}}s",
+        "loading_description": "This usually takes 20–90 seconds while Claude searches the web. You can cancel at any time.",
+        "barcode": {
+            "button": "Scan barcode",
+            "title": "Scan product barcode",
+            "camera_hint": "Point the camera at the EAN/UPC barcode on the spool or its box.",
+            "camera_starting": "Starting camera…",
+            "camera_error": "Camera not available ({{reason}}). Type the digits or use a USB scanner instead.",
+            "input_placeholder": "Or type or scan the barcode digits and press Enter",
+            "invalid": "A barcode is 8 to 14 digits.",
+            "scanned": "Barcode {{code}}",
+            "scan_again": "Scan again",
+            "already_have": "You already have this:",
+            "filament_id": "Filament #{{id}}",
+            "look_up_anyway": "Look up anyway"
+        },
+        "photo": {
+            "button": "Photo",
+            "title": "Identify from photos",
+            "help": "Add up to {{max}} photos of the spool label, the box or the side sticker.",
+            "add": "Add photo",
+            "remove": "Remove",
+            "hint_placeholder": "Optional hint, e.g. the brand",
+            "max": "You can add at most {{max}} photos.",
+            "unreadable": "{{name}} couldn't be read as an image; try a JPEG or PNG photo."
+        }
+    },
     "filament": {
         "filament": "Filaments",
         "fields": {

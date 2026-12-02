@@ -1,8 +1,19 @@
+import { BarcodeOutlined, CameraOutlined } from "@ant-design/icons";
 import { useInvalidate, useTranslate } from "@refinedev/core";
-import { FormInstance } from "antd";
-import { ReactNode } from "react";
-import { AssistModal, AssistRow } from "../../components/assistModal";
-import { AssistResult, runAssist } from "../../utils/assist";
+import { Alert, Button, FormInstance, Space, Typography } from "antd";
+import { ReactNode, useState } from "react";
+import { Link } from "react-router";
+import { AssistModal, AssistRow, AssistRun } from "../../components/assistModal";
+import { BarcodeScanner } from "../../components/barcodeScanner";
+import { PhotoPicker } from "../../components/photoPicker";
+import {
+  AssistResult,
+  BarcodeMatch,
+  BarcodeResult,
+  runAssist,
+  runBarcodeAssist,
+  runPhotoAssist,
+} from "../../utils/assist";
 import { getAPIURL } from "../../utils/url";
 import { IFilamentType } from "../filament_types/model";
 
@@ -20,6 +31,7 @@ interface FilamentAssistFields {
   color_hex: string | null;
   color_hexes: string[] | null;
   multi_color_direction: "coaxial" | "longitudinal" | null;
+  article_number: string | null;
 }
 
 type FilamentAssistResult = AssistResult<FilamentAssistFields>;
@@ -77,7 +89,78 @@ async function postJSON<T>(path: string, body: object): Promise<T> {
 }
 
 /**
+ * Barcode input: scan or type a code, warn if existing filaments already have it, then look it up.
+ */
+function BarcodeStep(props: {
+  run: AssistRun<FilamentAssistResult>;
+  loading: boolean;
+  lookup: (code: string, force: boolean, signal: AbortSignal) => Promise<BarcodeResult<FilamentAssistFields>>;
+  onClose: () => void;
+}) {
+  const t = useTranslate();
+  const [code, setCode] = useState<string>();
+  const [matches, setMatches] = useState<BarcodeMatch[]>([]);
+
+  const start = (scanned: string, force: boolean) => {
+    setCode(scanned);
+    props.run(async (signal) => {
+      const res = await props.lookup(scanned, force, signal);
+      setCode(res.code);
+      setMatches(res.matches);
+      return res.result ?? undefined;
+    });
+  };
+
+  if (!code) {
+    return <BarcodeScanner onDetected={(scanned) => start(scanned, false)} />;
+  }
+  return (
+    <>
+      <Space wrap style={{ marginBottom: 16 }}>
+        <Typography.Text>{t("assist.barcode.scanned", { code })}</Typography.Text>
+        <Button
+          size="small"
+          disabled={props.loading}
+          onClick={() => {
+            setCode(undefined);
+            setMatches([]);
+          }}
+        >
+          {t("assist.barcode.scan_again")}
+        </Button>
+      </Space>
+      {matches.length > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message={t("assist.barcode.already_have")}
+          description={
+            <ul style={{ margin: 0, paddingLeft: 20 }}>
+              {matches.map((m) => (
+                <li key={m.id}>
+                  <Link to={`/filament/show/${m.id}`} onClick={props.onClose}>
+                    {m.name || t("assist.barcode.filament_id", { id: m.id })}
+                  </Link>
+                  {m.vendor && !m.name?.toLowerCase().startsWith(m.vendor.toLowerCase()) && ` (${m.vendor})`}
+                </li>
+              ))}
+            </ul>
+          }
+          action={
+            <Button size="small" disabled={props.loading} onClick={() => start(code, true)}>
+              {t("assist.barcode.look_up_anyway")}
+            </Button>
+          }
+        />
+      )}
+    </>
+  );
+}
+
+/**
  * Assist modal for the filament create/edit forms: looks up the filament on the web and fills in the form.
+ * The lookup starts from a text query, a scanned barcode or photos of the label, depending on mode.
  */
 export function FilamentAssistModal(props: {
   open: boolean;
@@ -90,6 +173,7 @@ export function FilamentAssistModal(props: {
   colorType: "single" | "multi";
   setColorType: (type: "single" | "multi") => void;
   onFilled: (formFields: string[]) => void;
+  mode?: "text" | "barcode" | "photo";
 }) {
   const t = useTranslate();
   const invalidate = useInvalidate();
@@ -115,7 +199,7 @@ export function FilamentAssistModal(props: {
     return [values.vendor, values.material].filter(Boolean).join(" ");
   };
 
-  const lookup = (query: string, signal: AbortSignal) => {
+  const lookupCurrent = () => {
     const values = currentValues();
     const current: Record<string, unknown> = {
       vendor: values.vendor,
@@ -128,6 +212,7 @@ export function FilamentAssistModal(props: {
       price: values.price,
       settings_extruder_temp: values.settings_extruder_temp,
       settings_bed_temp: values.settings_bed_temp,
+      article_number: values.article_number,
     };
     if (props.colorType === "single") {
       current.color_hex = values.color_hex;
@@ -135,20 +220,31 @@ export function FilamentAssistModal(props: {
       current.color_hexes = values.multi_color_hexes?.split(",");
       current.multi_color_direction = values.multi_color_direction;
     }
-    return runAssist<FilamentAssistFields>(
+    return current;
+  };
+
+  const lookupContext = () => ({
+    existing_material_types: filamentTypes.map((ft) => ft.name),
+    existing_vendors: vendors.map((v) => v.label),
+    currency: props.currency,
+  });
+
+  const lookup = (query: string, signal: AbortSignal) =>
+    runAssist<FilamentAssistFields>(
       "filament",
-      {
-        query,
-        current,
-        context: {
-          existing_material_types: filamentTypes.map((ft) => ft.name),
-          existing_vendors: vendors.map((v) => v.label),
-          currency: props.currency,
-        },
-      },
+      { query, current: lookupCurrent(), context: lookupContext() },
       signal,
     ) as Promise<FilamentAssistResult>;
-  };
+
+  const lookupBarcode = (code: string, force: boolean, signal: AbortSignal) =>
+    runBarcodeAssist<FilamentAssistFields>({ code, force, current: lookupCurrent(), context: lookupContext() }, signal);
+
+  const lookupPhotos = (photos: Blob[], hint: string, signal: AbortSignal) =>
+    runPhotoAssist<FilamentAssistFields>(
+      photos,
+      { hint, current: lookupCurrent(), context: lookupContext() },
+      signal,
+    ) as Promise<FilamentAssistResult>;
 
   const buildRows = (result: FilamentAssistResult): AssistRow[] => {
     const f = result.fields;
@@ -215,6 +311,15 @@ export function FilamentAssistModal(props: {
         add(key, t(`filament.fields.${key}`), values[key], value, Number(values[key]) !== value);
       }
     }
+    if (f.article_number) {
+      add(
+        "article_number",
+        t("filament.fields.article_number"),
+        values.article_number,
+        f.article_number,
+        f.article_number !== values.article_number,
+      );
+    }
     return rows;
   };
 
@@ -269,20 +374,49 @@ export function FilamentAssistModal(props: {
         filled.push(key);
       }
     }
+    if (keys.includes("article_number") && f.article_number) {
+      values.article_number = f.article_number;
+      filled.push("article_number");
+    }
     form.setFieldsValue(values);
     props.onFilled(filled);
   };
 
+  const common = { open: props.open, onClose: props.onClose, buildRows, onApply };
+  if (props.mode === "barcode") {
+    return (
+      <AssistModal
+        {...common}
+        title={t("assist.barcode.title")}
+        icon={<BarcodeOutlined />}
+        input={(run: AssistRun<FilamentAssistResult>, loading) => (
+          <BarcodeStep run={run} loading={loading} lookup={lookupBarcode} onClose={props.onClose} />
+        )}
+      />
+    );
+  }
+  if (props.mode === "photo") {
+    return (
+      <AssistModal
+        {...common}
+        title={t("assist.photo.title")}
+        icon={<CameraOutlined />}
+        input={(run: AssistRun<FilamentAssistResult>, loading) => (
+          <PhotoPicker
+            disabled={loading}
+            onSubmit={(photos, hint) => run((signal) => lookupPhotos(photos, hint, signal))}
+          />
+        )}
+      />
+    );
+  }
   return (
     <AssistModal
-      open={props.open}
-      onClose={props.onClose}
+      {...common}
       title="Look up filament"
       placeholder="e.g. Elegoo Rapid PETG Grey, or a product page URL"
       defaultQuery={defaultQuery()}
       lookup={lookup}
-      buildRows={buildRows}
-      onApply={onApply}
     />
   );
 }

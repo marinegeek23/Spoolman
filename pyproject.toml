@@ -25,6 +25,8 @@ dependencies = [
     "hishel~=0.1",
     "aiomysql[rsa]~=0.3",
     "anthropic>=1.15",
+    "pillow>=11",
+    "python-multipart>=0.0.20",
 ]
 requires-python = ">=3.10"
 

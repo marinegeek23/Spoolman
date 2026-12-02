@@ -1,5 +1,8 @@
 """AI assist: look things up on the web with Claude and return form field suggestions."""
 
+import asyncio
+import base64
+import io
 import json
 import logging
 import os
@@ -10,7 +13,9 @@ from dataclasses import dataclass
 from typing import Any
 
 import anthropic
+import httpx
 from anthropic.types.beta import BetaMessage
+from PIL import Image, ImageOps
 from pydantic import BaseModel, Field
 
 from spoolman.externaldb import get_filaments_file, get_materials_file
@@ -90,6 +95,24 @@ color, coextruded, gradient) set color_hexes instead, leave color_hex null, and 
 - vendor should be the manufacturer's brand name; match the spelling of an existing vendor when it's the same brand.
 - name follows the user's convention: "<Vendor> <Material> <Color>", e.g. "Sunlu PLA+ White", \
 "Reprapper PLA Silk Gold", "TinMorry PETG Metallic Blue".
+- article_number is the product's retail barcode (EAN/UPC digits only) when you find it; otherwise null.
+"""
+
+BARCODE_RULES = """\
+The query is a retail product barcode (EAN/UPC) scanned from a filament spool or its box. Hints from free \
+product databases are included when they had an entry; they can be incomplete or wrong. Web search the \
+barcode digits (with and without leading zeros) to identify the exact product, then fill in its details. If \
+you can't confidently tie the barcode to one specific product, say so plainly in notes and only fill fields \
+you are sure of.
+"""
+
+PHOTO_RULES = """\
+The user attached photos of a filament product. They may show different sides of the same spool or box \
+(front label, side sticker, box). First read the labels: brand, product line, material, color name, \
+diameter, net weight, print temperatures and any barcode digits (EAN/UPC, which go in article_number). \
+Prefer what the label says. Then use the SpoolmanDB entries and web search only for what the label \
+doesn't show (e.g. density, spool weight, price, color hex). If the photos don't show a filament product or \
+are unreadable, say so in notes and return nulls.
 """
 
 VENDOR_RULES = """\
@@ -238,6 +261,7 @@ TASKS: dict[str, AssistTask] = {
             "color_hex": STRING,
             "color_hexes": _nullable({"type": "array", "items": {"type": "string"}}),
             "multi_color_direction": _nullable({"type": "string", "enum": ["coaxial", "longitudinal"]}),
+            "article_number": STRING,
         },
         candidates=filament_candidates,
     ),
@@ -377,8 +401,17 @@ async def _call_claude(
     return response, input_tokens, output_tokens, web_searches
 
 
-async def lookup(task_name: str, req: AssistRequest) -> AssistResponse:
-    """Run an assist lookup and return suggested form values."""
+async def lookup(
+    task_name: str,
+    req: AssistRequest,
+    *,
+    extra_rules: str = "",
+    images: list[bytes] | None = None,
+) -> AssistResponse:
+    """Run an assist lookup and return suggested form values.
+
+    extra_rules is appended to the system prompt; images are JPEG bytes sent to the model before the text.
+    """
     task = TASKS.get(task_name)
     if task is None:
         raise AssistError(f"Unknown assist task: {task_name}")
@@ -391,12 +424,17 @@ async def lookup(task_name: str, req: AssistRequest) -> AssistResponse:
     if task.candidates:
         candidate_query = " ".join([req.query, *(str(v) for v in req.current.values() if isinstance(v, str))])
         candidates = task.candidates(candidate_query)
-    messages: list[dict[str, Any]] = [{"role": "user", "content": _build_user_message(req, candidates)}]
+    content: list[dict[str, Any]] = [
+        {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": b64}}
+        for b64 in (base64.b64encode(img).decode() for img in images or [])
+    ]
+    content.append({"type": "text", "text": _build_user_message(req, candidates)})
+    messages: list[dict[str, Any]] = [{"role": "user", "content": content}]
 
     params: dict[str, Any] = {
         "model": model,
         "max_tokens": 16000,
-        "system": COMMON_RULES + "\n" + task.rules,
+        "system": "\n".join(filter(None, [COMMON_RULES, task.rules, extra_rules])),
         "output_config": {
             "effort": get_effort(),
             "format": {"type": "json_schema", "schema": task.schema()},
@@ -430,3 +468,133 @@ async def lookup(task_name: str, req: AssistRequest) -> AssistResponse:
         output_tokens=output_tokens,
         web_searches=web_searches,
     )
+
+
+# --- Barcode and photo lookups ---
+
+PRODUCT_DB_TIMEOUT = 5.0
+PRODUCT_DB_USER_AGENT = "Mozilla/5.0 (compatible; filament-inventory/1.0)"
+MAX_PHOTOS = 4
+MAX_PHOTO_SIDE = 1600
+BARCODE_PATTERN = re.compile(r"^\d{8,14}$")
+
+
+def normalize_barcode(raw: str) -> str:
+    """Strip spaces/dashes from a scanned or typed barcode and validate it.
+
+    Raises AssistError if it isn't an 8-14 digit code, or a 12-14 digit code with a wrong check digit.
+    """
+    code = re.sub(r"[\s-]", "", raw)
+    if not BARCODE_PATTERN.match(code):
+        raise AssistError("A barcode must be 8 to 14 digits.")
+    # 8-digit codes may be UPC-E, whose check digit is computed on the expanded form; only check GTIN-12/13/14.
+    if len(code) >= 12:  # noqa: PLR2004
+        digits = [int(c) for c in code]
+        total = sum(d * (3 if i % 2 == 0 else 1) for i, d in enumerate(reversed(digits[:-1])))
+        if (10 - total % 10) % 10 != digits[-1]:
+            raise AssistError(f"{code} doesn't look like a valid barcode (check digit mismatch).")
+    return code
+
+
+def barcode_variants(code: str) -> list[str]:
+    """Return the same GTIN as UPC-A (12 digits) and EAN-13 (13 digits), since stores and scanners differ."""
+    variants = [code]
+    if len(code) == 12:  # noqa: PLR2004
+        variants.append("0" + code)
+    elif len(code) == 13 and code.startswith("0"):  # noqa: PLR2004
+        variants.append(code[1:])
+    return variants
+
+
+async def _open_products_facts(client: httpx.AsyncClient, code: str) -> str | None:
+    res = await client.get(f"https://world.openproductsfacts.org/api/v2/product/{code}.json")
+    if res.status_code != 200:  # noqa: PLR2004
+        return None
+    data = res.json()
+    product = data.get("product") or {}
+    if data.get("status") != 1 or not product:
+        return None
+    parts = [product.get("brands"), product.get("product_name"), product.get("quantity")]
+    text = ", ".join(str(p) for p in parts if p)
+    return f"Open Products Facts: {text}" if text else None
+
+
+async def _upcitemdb(client: httpx.AsyncClient, code: str) -> str | None:
+    res = await client.get("https://api.upcitemdb.com/prod/trial/lookup", params={"upc": code})
+    if res.status_code != 200:  # noqa: PLR2004
+        return None
+    items = res.json().get("items") or []
+    if not items:
+        return None
+    item = items[0]
+    parts = [item.get("brand"), item.get("title"), item.get("model"), (item.get("description") or "")[:300]]
+    text = ", ".join(str(p) for p in parts if p)
+    return f"UPCitemdb: {text}" if text else None
+
+
+async def product_db_hints(code: str) -> list[str]:
+    """Look the barcode up in free product databases. Any failure just means no hint."""
+    async with httpx.AsyncClient(
+        timeout=PRODUCT_DB_TIMEOUT,
+        headers={"User-Agent": PRODUCT_DB_USER_AGENT, "Accept": "application/json"},
+        follow_redirects=True,
+    ) as client:
+        results = await asyncio.gather(
+            _open_products_facts(client, code),
+            _upcitemdb(client, code),
+            return_exceptions=True,
+        )
+    hints = []
+    for result in results:
+        if isinstance(result, BaseException):
+            logger.info("Barcode product database lookup failed: %r", result)
+        elif result:
+            hints.append(result)
+    return hints
+
+
+async def lookup_barcode(code: str, req: AssistRequest) -> AssistResponse:
+    """Identify a filament from its retail barcode and return suggested form values."""
+    hints = await product_db_hints(code)
+    query = f"Retail barcode (EAN/UPC): {code}"
+    if hints:
+        query += "\n" + "\n".join(f"Product database hint - {h}" for h in hints)
+    else:
+        query += "\nThe free product databases had no entry for this barcode."
+    req = req.model_copy(update={"query": query})
+    result = await lookup("filament", req, extra_rules=BARCODE_RULES)
+    result.fields["article_number"] = code
+    return result
+
+
+def prepare_photo(data: bytes) -> bytes:
+    """Re-encode an uploaded photo as an upright JPEG no larger than MAX_PHOTO_SIDE px."""
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            img.draft("RGB", (MAX_PHOTO_SIDE, MAX_PHOTO_SIDE))  # Cheap JPEG downscale while decoding
+            img = ImageOps.exif_transpose(img)  # noqa: PLW2901
+            img.thumbnail((MAX_PHOTO_SIDE, MAX_PHOTO_SIDE))
+            out = io.BytesIO()
+            img.convert("RGB").save(out, format="JPEG", quality=85)
+    except Exception as e:  # Pillow raises many different errors for bad or hostile files
+        raise AssistError("One of the photos could not be read as an image.") from e
+    return out.getvalue()
+
+
+async def lookup_photos(photos: list[bytes], req: AssistRequest) -> AssistResponse:
+    """Identify a filament from 1-4 photos of its label/box and return suggested form values."""
+    if not 1 <= len(photos) <= MAX_PHOTOS:
+        raise AssistError(f"Send between 1 and {MAX_PHOTOS} photos.")
+    images = await asyncio.to_thread(lambda: [prepare_photo(p) for p in photos])
+    hint = req.query.strip()
+    query = f"Identify the filament in the {len(images)} attached photo{'s' if len(images) > 1 else ''}."
+    if hint:
+        query += f" The user adds: {hint}"
+    req = req.model_copy(update={"query": query})
+    result = await lookup("filament", req, extra_rules=PHOTO_RULES, images=images)
+    if result.fields.get("article_number"):
+        try:
+            result.fields["article_number"] = normalize_barcode(result.fields["article_number"])
+        except AssistError:
+            result.fields["article_number"] = None
+    return result

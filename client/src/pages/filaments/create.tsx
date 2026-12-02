@@ -1,8 +1,7 @@
 import { Create, useForm, useSelect, useThemedLayoutContext } from "@refinedev/antd";
 import { HttpError, IResourceComponentsProps, useInvalidate, useTranslate } from "@refinedev/core";
-import { PlusOutlined } from "@ant-design/icons";
-import { Button, Checkbox, Col, ColorPicker, Divider, Form, Input, InputNumber, Modal, Radio, Row, Select, Space, Typography, theme } from "antd";
-import TextArea from "antd/es/input/TextArea";
+import { BarcodeOutlined, CameraOutlined, PlusOutlined } from "@ant-design/icons";
+import { Button, Checkbox, Col, ColorPicker, Divider, Form, Input, InputNumber, Modal, Radio, Row, Select, Typography, theme } from "antd";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -10,7 +9,7 @@ import { useSavedState } from "../../utils/saveload";
 import { getAPIURL } from "../../utils/url";
 import { useGetPrintSettings } from "../printing/printing";
 import SpoolQRCodePrintingDialog from "../printing/spoolQrCodePrintingDialog";
-import { ExtraFieldFormItem, ParsedExtras, StringifiedExtras } from "../../components/extraFields";
+import { ParsedExtras, StringifiedExtras } from "../../components/extraFields";
 import { AssistButton, useAssistHighlight } from "../../components/assistModal";
 import { FilamentImportModal } from "../../components/filamentImportModal";
 import { MultiColorPicker } from "../../components/multiColorPicker";
@@ -113,6 +112,11 @@ export const FilamentCreate = (props: IResourceComponentsProps & CreateOrClonePr
   const currency = useCurrency();
   const [isImportExtOpen, setIsImportExtOpen] = useState(false);
   const [isAssistOpen, setIsAssistOpen] = useState(false);
+  const [assistMode, setAssistMode] = useState<"text" | "barcode" | "photo">("text");
+  const openAssist = (mode: "text" | "barcode" | "photo") => {
+    setAssistMode(mode);
+    setIsAssistOpen(true);
+  };
   const assist = useAssistHighlight();
   const invalidate = useInvalidate();
   const [colorType, setColorType] = useState<"single" | "multi">("single");
@@ -136,7 +140,12 @@ export const FilamentCreate = (props: IResourceComponentsProps & CreateOrClonePr
 
     // Parse the extra fields from string values into real types
     formProps.initialValues = ParsedExtras(formProps.initialValues);
+
+    // A barcode identifies one exact product (color), so don't copy it to the clone
+    delete formProps.initialValues.article_number;
   }
+
+  const watchedArticleNumber = Form.useWatch("article_number", form);
 
   const watchedMaterial = Form.useWatch("material", form);
 
@@ -361,7 +370,13 @@ export const FilamentCreate = (props: IResourceComponentsProps & CreateOrClonePr
         <Button type="primary" onClick={() => setIsImportExtOpen(true)}>
           {t("filament.form.import_external")}
         </Button>
-        <AssistButton onClick={() => setIsAssistOpen(true)} />
+        <AssistButton onClick={() => openAssist("text")} />
+        <AssistButton icon={<BarcodeOutlined />} onClick={() => openAssist("barcode")}>
+          {t("assist.barcode.button")}
+        </AssistButton>
+        <AssistButton icon={<CameraOutlined />} onClick={() => openAssist("photo")}>
+          {t("assist.photo.button")}
+        </AssistButton>
         <Button type="primary" onClick={() => handleSubmit("list")}>
           {t("buttons.save")}
         </Button>
@@ -403,6 +418,7 @@ export const FilamentCreate = (props: IResourceComponentsProps & CreateOrClonePr
         colorType={colorType}
         setColorType={setColorType}
         onFilled={assist.highlight}
+        mode={assistMode}
       />
       <Form {...formProps} layout="vertical">
         <Form.Item
@@ -636,6 +652,16 @@ export const FilamentCreate = (props: IResourceComponentsProps & CreateOrClonePr
             </Form.Item>
           </Col>
         </Row>
+        {/* Only shown once a barcode or photo lookup has filled it in */}
+        <Form.Item
+          label={t("filament.fields.article_number")}
+          help={t("filament.fields_help.article_number")}
+          className={assist.cls("article_number")}
+          name={["article_number"]}
+          hidden={!watchedArticleNumber}
+        >
+          <Input maxLength={64} />
+        </Form.Item>
         <Divider />
         <Typography.Title level={5}>Create Spools</Typography.Title>
         <div style={{ display: "flex", alignItems: "center", gap: 24, marginBottom: 8 }}>

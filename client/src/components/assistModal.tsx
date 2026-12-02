@@ -1,5 +1,6 @@
 import { RobotOutlined } from "@ant-design/icons";
-import { Alert, Button, Checkbox, Input, Modal, Space, Table, Typography } from "antd";
+import { useTranslate } from "@refinedev/core";
+import { Alert, Button, Checkbox, Input, Modal, Space, Spin, Table, Typography } from "antd";
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { AssistResult, estimateAssistCost, useAssistStatus } from "../utils/assist";
 import "./assist.css";
@@ -15,18 +16,26 @@ export interface AssistRow {
 
 /**
  * Button that opens an assist modal. Renders nothing if assist isn't configured on the server.
+ * The label is hidden on narrow screens, leaving just the icon.
  */
-export function AssistButton(props: { onClick: () => void }) {
+export function AssistButton(props: { onClick: () => void; icon?: ReactNode; children?: ReactNode }) {
   const status = useAssistStatus();
   if (!status.data?.enabled) {
     return null;
   }
   return (
-    <Button icon={<RobotOutlined />} onClick={props.onClick}>
-      Assist
+    <Button icon={props.icon ?? <RobotOutlined />} onClick={props.onClick}>
+      <span className="assist-button-label">{props.children ?? "Assist"}</span>
     </Button>
   );
 }
+
+/**
+ * Starts a lookup from a custom assist input. The function may resolve to undefined when there is
+ * nothing to review (e.g. the input showed something else instead).
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AssistRun<R extends AssistResult<any>> = (fn: (signal: AbortSignal) => Promise<R | undefined>) => void;
 
 /**
  * Tracks which form fields were filled by assist, so they can be highlighted.
@@ -43,12 +52,17 @@ export function AssistModal<R extends AssistResult<any>>(props: {
   open: boolean;
   onClose: () => void;
   title: string;
-  placeholder: string;
-  defaultQuery: string;
-  lookup: (query: string, signal: AbortSignal) => Promise<R>;
+  icon?: ReactNode;
+  // Text query box (the default input)
+  placeholder?: string;
+  defaultQuery?: string;
+  lookup?: (query: string, signal: AbortSignal) => Promise<R>;
+  // Custom input that replaces the query box, e.g. a barcode scanner. Only mounted while the modal is open.
+  input?: (run: AssistRun<R>, loading: boolean) => ReactNode;
   buildRows: (result: R) => AssistRow[];
   onApply: (result: R, keys: string[]) => Promise<void>;
 }) {
+  const t = useTranslate();
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -61,7 +75,7 @@ export function AssistModal<R extends AssistResult<any>>(props: {
 
   useEffect(() => {
     if (props.open) {
-      setQuery(props.defaultQuery);
+      setQuery(props.defaultQuery ?? "");
       setError(undefined);
       setResult(undefined);
       setRows([]);
@@ -77,8 +91,7 @@ export function AssistModal<R extends AssistResult<any>>(props: {
     return () => clearInterval(timer);
   }, [loading]);
 
-  const runLookup = async () => {
-    if (!query.trim()) return;
+  const run: AssistRun<R> = async (fn) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -87,7 +100,8 @@ export function AssistModal<R extends AssistResult<any>>(props: {
     setError(undefined);
     setResult(undefined);
     try {
-      const res = await props.lookup(query.trim(), controller.signal);
+      const res = await fn(controller.signal);
+      if (!res) return;
       const newRows = props.buildRows(res);
       setResult(res);
       setRows(newRows);
@@ -100,6 +114,13 @@ export function AssistModal<R extends AssistResult<any>>(props: {
       if (abortRef.current === controller) {
         setLoading(false);
       }
+    }
+  };
+
+  const runQuery = () => {
+    const lookup = props.lookup;
+    if (lookup && query.trim()) {
+      run((signal) => lookup(query.trim(), signal));
     }
   };
 
@@ -120,7 +141,7 @@ export function AssistModal<R extends AssistResult<any>>(props: {
     <Modal
       title={
         <>
-          <RobotOutlined /> {props.title}
+          {props.icon ?? <RobotOutlined />} {props.title}
         </>
       }
       open={props.open}
@@ -141,19 +162,33 @@ export function AssistModal<R extends AssistResult<any>>(props: {
         </Button>,
       ]}
     >
-      <Space.Compact style={{ width: "100%", marginBottom: 16 }}>
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onPressEnter={runLookup}
-          placeholder={props.placeholder}
-          disabled={loading}
-          autoFocus
+      {props.input ? (
+        props.open && props.input(run, loading)
+      ) : (
+        <Space.Compact style={{ width: "100%", marginBottom: 16 }}>
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onPressEnter={runQuery}
+            placeholder={props.placeholder}
+            disabled={loading}
+            autoFocus
+          />
+          <Button type="primary" onClick={runQuery} loading={loading}>
+            {loading ? `Looking up… ${elapsed}s` : "Look up"}
+          </Button>
+        </Space.Compact>
+      )}
+      {loading && props.input && (
+        <Alert
+          type="info"
+          icon={<Spin size="small" />}
+          showIcon
+          style={{ marginBottom: 16 }}
+          message={t("assist.loading", { seconds: elapsed })}
+          description={t("assist.loading_description")}
         />
-        <Button type="primary" onClick={runLookup} loading={loading}>
-          {loading ? `Looking up… ${elapsed}s` : "Look up"}
-        </Button>
-      </Space.Compact>
+      )}
       {error && <Alert type="error" message={error} showIcon style={{ marginBottom: 16 }} />}
       {result && (
         <>
