@@ -52,11 +52,17 @@ export function FormAssistModal(props: {
 
   const currentValues = () => {
     const values = form.getFieldsValue(true) as Record<string, unknown>;
-    return Object.fromEntries(fields.map((spec) => [spec.key, spec.current ? spec.current(values) : values[formField(spec)]]));
+    return Object.fromEntries(
+      fields.map((spec) => [spec.key, spec.current ? spec.current(values) : values[formField(spec)]]),
+    );
   };
 
   const lookup = (query: string, signal: AbortSignal) =>
-    runAssist<Record<string, unknown>>(props.task, { query, current: currentValues(), context: props.context ?? {} }, signal);
+    runAssist<Record<string, unknown>>(
+      props.task,
+      { query, current: currentValues(), context: props.context ?? {} },
+      signal,
+    );
 
   const buildRows = (result: AssistResult<Record<string, unknown>>): AssistRow[] => {
     const current = currentValues();

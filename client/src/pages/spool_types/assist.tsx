@@ -21,8 +21,7 @@ export function SpoolTypeAssistModal(props: {
   const { form, vendors, categories } = props;
 
   const vendorName = () => vendors.find((v) => v.value === form.getFieldValue("vendor_id"))?.label;
-  const findCategory = (name: unknown) =>
-    categories.find((c) => c.name.toLowerCase() === String(name).toLowerCase());
+  const findCategory = (name: unknown) => categories.find((c) => c.name.toLowerCase() === String(name).toLowerCase());
 
   const createCategory = async (name: string) => {
     const res = await fetch(getAPIURL() + "/spool_type/category", {

@@ -431,10 +431,16 @@ class SettingEvent(Event):
 
 class FilamentType(BaseModel):
     id: int = Field(description="Unique internal ID of this filament type.")
-    registered: SpoolmanDateTime = Field(description="When the filament type was registered in the database. UTC Timezone.")
+    registered: SpoolmanDateTime = Field(
+        description="When the filament type was registered in the database. UTC Timezone."
+    )
     name: str = Field(max_length=64, description="Filament type name.", examples=["PLA"])
-    density: float | None = Field(None, ge=0, description="Default density of this filament type in g/cm³.", examples=[1.24])
-    settings_extruder_temp: int | None = Field(None, ge=0, description="Default extruder temperature, in °C.", examples=[210])
+    density: float | None = Field(
+        None, ge=0, description="Default density of this filament type in g/cm³.", examples=[1.24]
+    )
+    settings_extruder_temp: int | None = Field(
+        None, ge=0, description="Default extruder temperature, in °C.", examples=[210]
+    )
     settings_bed_temp: int | None = Field(None, ge=0, description="Default bed temperature, in °C.", examples=[60])
     comment: str | None = Field(None, max_length=1024, description="Free text comment about this filament type.")
     extra: dict[str, str] = Field(description="Extra fields for this filament type.")
@@ -478,9 +484,13 @@ class SpoolTypeCategory(BaseModel):
 
 class SpoolType(BaseModel):
     id: int = Field(description="Unique internal ID of this spool type.")
-    registered: SpoolmanDateTime = Field(description="When the spool type was registered in the database. UTC Timezone.")
+    registered: SpoolmanDateTime = Field(
+        description="When the spool type was registered in the database. UTC Timezone."
+    )
     vendor: Vendor = Field(description="The manufacturer of this spool type.")
-    category: SpoolTypeCategory | None = Field(None, description="The category/material of this spool (e.g. Cardboard, Plastic).")
+    category: SpoolTypeCategory | None = Field(
+        None, description="The category/material of this spool (e.g. Cardboard, Plastic)."
+    )
     weight: float | None = Field(None, ge=0, description="Empty spool weight in grams.", examples=[200.0])
     color: str | None = Field(None, max_length=64, description="Color description of this spool.", examples=["Black"])
 

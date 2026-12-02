@@ -56,7 +56,6 @@ async def find_categories(
     "/category",
     name="Add spool type category",
     response_model_exclude_none=True,
-    response_model=SpoolTypeCategory,
     responses={400: {"model": Message}},
 )
 async def create_category(
@@ -81,7 +80,10 @@ async def delete_category(
         await db.delete(category)
         await db.commit()
     except ItemNotFoundError:
-        return JSONResponse(status_code=404, content=Message(message=f"No spool type category with ID {category_id} found.").model_dump())
+        return JSONResponse(
+            status_code=404,
+            content=Message(message=f"No spool type category with ID {category_id} found.").model_dump(),
+        )
     return Message(message="Success!")
 
 
@@ -92,7 +94,9 @@ async def delete_category(
 
 class SpoolTypeParameters(BaseModel):
     vendor_id: int = Field(description="The ID of the manufacturer (vendor) for this spool type.")
-    spool_type_category_id: int | None = Field(None, description="The ID of the spool type category (e.g. Cardboard, Plastic).")
+    spool_type_category_id: int | None = Field(
+        None, description="The ID of the spool type category (e.g. Cardboard, Plastic)."
+    )
     weight: float | None = Field(None, ge=0, description="Empty spool weight in grams.", examples=[200.0])
     color: str | None = Field(None, max_length=64, description="Color of the spool.", examples=["Black"])
 
@@ -188,19 +192,6 @@ async def get(
 ) -> SpoolType:
     db_item = await spool_type.get_by_id(db, spool_type_id)
     return SpoolType.from_db(db_item)
-
-
-@router.websocket("/{spool_type_id}", name="Listen to spool_type changes")
-async def notify(websocket: WebSocket, spool_type_id: int) -> None:
-    await websocket.accept()
-    websocket_manager.connect(("spool_type", str(spool_type_id)), websocket)
-    try:
-        while True:
-            await asyncio.sleep(0.5)
-            if await websocket.receive_text():
-                await websocket.send_json({"status": "healthy"})
-    except WebSocketDisconnect:
-        websocket_manager.disconnect(("spool_type", str(spool_type_id)), websocket)
 
 
 @router.post(

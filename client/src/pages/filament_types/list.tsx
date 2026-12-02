@@ -6,13 +6,7 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import {
-  ActionsColumn,
-  CustomFieldColumn,
-  NumberColumn,
-  RichColumn,
-  SortedColumn,
-} from "../../components/column";
+import { ActionsColumn, CustomFieldColumn, NumberColumn, RichColumn, SortedColumn } from "../../components/column";
 import { useLiveify } from "../../components/liveify";
 import { removeUndefined } from "../../utils/filtering";
 import { EntityType, useGetFields } from "../../utils/queryFields";
@@ -74,7 +68,11 @@ export const FilamentTypeList = () => {
     () => (tableProps.dataSource || []).map((record) => ({ ...record })),
     [tableProps.dataSource],
   );
-  const dataSource = useLiveify("filament_type", queryDataSource, useCallback((record: IFilamentType) => record, []));
+  const dataSource = useLiveify(
+    "filament_type",
+    queryDataSource,
+    useCallback((record: IFilamentType) => record, []),
+  );
 
   if (tableProps.pagination) {
     tableProps.pagination.showSizeChanger = true;
@@ -139,9 +137,30 @@ export const FilamentTypeList = () => {
         columns={removeUndefined([
           SortedColumn({ ...commonProps, id: "id", i18ncat: "filament_type", width: 70 }),
           SortedColumn({ ...commonProps, id: "name", i18ncat: "filament_type" }),
-          NumberColumn({ ...commonProps, id: "density", i18ncat: "filament_type", unit: "g/cm³", maxDecimals: 2, width: 120 }),
-          NumberColumn({ ...commonProps, id: "settings_extruder_temp", i18ncat: "filament_type", unit: "°C", maxDecimals: 0, width: 140 }),
-          NumberColumn({ ...commonProps, id: "settings_bed_temp", i18ncat: "filament_type", unit: "°C", maxDecimals: 0, width: 120 }),
+          NumberColumn({
+            ...commonProps,
+            id: "density",
+            i18ncat: "filament_type",
+            unit: "g/cm³",
+            maxDecimals: 2,
+            width: 120,
+          }),
+          NumberColumn({
+            ...commonProps,
+            id: "settings_extruder_temp",
+            i18ncat: "filament_type",
+            unit: "°C",
+            maxDecimals: 0,
+            width: 140,
+          }),
+          NumberColumn({
+            ...commonProps,
+            id: "settings_bed_temp",
+            i18ncat: "filament_type",
+            unit: "°C",
+            maxDecimals: 0,
+            width: 120,
+          }),
           ...(extraFields.data?.map((field) => CustomFieldColumn({ ...commonProps, field })) ?? []),
           RichColumn({ ...commonProps, id: "comment", i18ncat: "filament_type" }),
           ActionsColumn<IFilamentType>(t("table.actions"), actions),

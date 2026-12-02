@@ -1,6 +1,19 @@
 import { Edit, useForm, useSelect } from "@refinedev/antd";
 import { HttpError, useTranslate } from "@refinedev/core";
-import { Alert, Col, ColorPicker, DatePicker, Form, Input, InputNumber, message, Radio, Row, Select, Typography } from "antd";
+import {
+  Alert,
+  Col,
+  ColorPicker,
+  DatePicker,
+  Form,
+  Input,
+  InputNumber,
+  message,
+  Radio,
+  Row,
+  Select,
+  Typography,
+} from "antd";
 import TextArea from "antd/es/input/TextArea";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
@@ -128,11 +141,7 @@ export const FilamentEdit = () => {
         onFilled={assist.highlight}
       />
       <Form {...formProps} layout="vertical">
-        <Form.Item
-          label={t("filament.fields.id")}
-          name={["id"]}
-          rules={[{ required: true }]}
-        >
+        <Form.Item label={t("filament.fields.id")} name={["id"]} rules={[{ required: true }]}>
           <Input readOnly disabled />
         </Form.Item>
         <Form.Item
@@ -220,7 +229,11 @@ export const FilamentEdit = () => {
           </Form.Item>
         )}
         {colorType == "multi" && (
-          <Form.Item className={assist.cls("multi_color_hexes")} name={"multi_color_hexes"} rules={[{ required: false }]}>
+          <Form.Item
+            className={assist.cls("multi_color_hexes")}
+            name={"multi_color_hexes"}
+            rules={[{ required: false }]}
+          >
             <MultiColorPicker min={2} max={14} />
           </Form.Item>
         )}
@@ -241,7 +254,13 @@ export const FilamentEdit = () => {
               name={["density"]}
               rules={[{ required: true, type: "number", min: 0, max: 100 }]}
             >
-              <InputNumber addonAfter="g/cm³" precision={2} formatter={formatNumberOnUserInput} parser={numberParser} style={{ width: "100%" }} />
+              <InputNumber
+                addonAfter="g/cm³"
+                precision={2}
+                formatter={formatNumberOnUserInput}
+                parser={numberParser}
+                style={{ width: "100%" }}
+              />
             </Form.Item>
             <Form.Item
               label={t("filament.fields.diameter")}
@@ -249,7 +268,13 @@ export const FilamentEdit = () => {
               name={["diameter"]}
               rules={[{ required: true, type: "number", min: 0, max: 10 }]}
             >
-              <InputNumber addonAfter="mm" precision={2} formatter={formatNumberOnUserInput} parser={numberParser} style={{ width: "100%" }} />
+              <InputNumber
+                addonAfter="mm"
+                precision={2}
+                formatter={formatNumberOnUserInput}
+                parser={numberParser}
+                style={{ width: "100%" }}
+              />
             </Form.Item>
             <Form.Item
               label={t("filament.fields.weight")}
@@ -302,20 +327,12 @@ export const FilamentEdit = () => {
             >
               <InputNumber addonAfter="°C" precision={0} style={{ width: "100%" }} />
             </Form.Item>
-            <Form.Item
-              label={t("filament.fields.external_id")}
-              name={["external_id"]}
-              rules={[{ required: false }]}
-            >
+            <Form.Item label={t("filament.fields.external_id")} name={["external_id"]} rules={[{ required: false }]}>
               <Input maxLength={64} />
             </Form.Item>
           </Col>
         </Row>
-        <Form.Item
-          label={t("filament.fields.comment")}
-          name={["comment"]}
-          rules={[{ required: false }]}
-        >
+        <Form.Item label={t("filament.fields.comment")} name={["comment"]} rules={[{ required: false }]}>
           <TextArea maxLength={1024} />
         </Form.Item>
         <Typography.Title level={5}>{t("settings.extra_fields.tab")}</Typography.Title>

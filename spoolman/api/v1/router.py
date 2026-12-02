@@ -15,7 +15,20 @@ from spoolman.database.database import backup_global_db
 from spoolman.exceptions import ItemNotFoundError
 from spoolman.ws import websocket_manager
 
-from . import assist, export, externaldb, field, filament, filament_type, models, other, setting, spool, spool_type, vendor
+from . import (
+    assist,
+    export,
+    externaldb,
+    field,
+    filament,
+    filament_type,
+    models,
+    other,
+    setting,
+    spool,
+    spool_type,
+    vendor,
+)
 
 logger = logging.getLogger(__name__)
 

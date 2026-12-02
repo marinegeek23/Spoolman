@@ -7,11 +7,7 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import {
-  ActionsColumn,
-  NumberColumn,
-  SortedColumn,
-} from "../../components/column";
+import { ActionsColumn, NumberColumn, SortedColumn } from "../../components/column";
 import { useLiveify } from "../../components/liveify";
 import { removeUndefined } from "../../utils/filtering";
 import { TableState, useInitialTableState, useStoreInitialState } from "../../utils/saveload";
@@ -34,13 +30,7 @@ function collapseSpoolType(item: ISpoolType): ISpoolTypeCollapsed {
   };
 }
 
-const allColumns: (keyof ISpoolTypeCollapsed & string)[] = [
-  "id",
-  "vendor.name",
-  "category.name",
-  "weight",
-  "color",
-];
+const allColumns: (keyof ISpoolTypeCollapsed & string)[] = ["id", "vendor.name", "category.name", "weight", "color"];
 
 export const SpoolTypeList = () => {
   const t = useTranslate();
@@ -89,7 +79,11 @@ export const SpoolTypeList = () => {
     () => (tableProps.dataSource || []).map((record) => ({ ...record })),
     [tableProps.dataSource],
   );
-  const dataSource = useLiveify("spool_type", queryDataSource, useCallback((r: unknown) => collapseSpoolType(r as ISpoolType), []));
+  const dataSource = useLiveify(
+    "spool_type",
+    queryDataSource,
+    useCallback((r: unknown) => collapseSpoolType(r as ISpoolType), []),
+  );
 
   if (tableProps.pagination) {
     tableProps.pagination.showSizeChanger = true;

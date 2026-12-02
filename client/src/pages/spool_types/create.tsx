@@ -29,11 +29,7 @@ export const SpoolTypeCreate = (props: IResourceComponentsProps & CreateOrCloneP
   const [isAssistOpen, setIsAssistOpen] = useState(false);
   const assist = useAssistHighlight();
 
-  const { form, formProps, formLoading, onFinish, redirect } = useForm<
-    ISpoolType,
-    HttpError,
-    ISpoolTypeRequest
-  >();
+  const { form, formProps, formLoading, onFinish, redirect } = useForm<ISpoolType, HttpError, ISpoolTypeRequest>();
 
   if (!formProps.initialValues) {
     formProps.initialValues = {};
@@ -134,11 +130,7 @@ export const SpoolTypeCreate = (props: IResourceComponentsProps & CreateOrCloneP
         setCategories={setCategories}
       />
       <Form {...formProps} layout="vertical">
-        <Form.Item
-          label={t("spool_type.fields.vendor_name")}
-          name={["vendor_id"]}
-          rules={[{ required: true }]}
-        >
+        <Form.Item label={t("spool_type.fields.vendor_name")} name={["vendor_id"]} rules={[{ required: true }]}>
           <Select
             {...vendorSelect}
             allowClear
@@ -193,7 +185,10 @@ export const SpoolTypeCreate = (props: IResourceComponentsProps & CreateOrCloneP
       <Modal
         title="Create Spool Type Category"
         open={quickCatOpen}
-        onCancel={() => { setQuickCatOpen(false); setQuickCatName(""); }}
+        onCancel={() => {
+          setQuickCatOpen(false);
+          setQuickCatName("");
+        }}
         onOk={handleQuickCreateCategory}
         okText="Create"
         confirmLoading={quickCatLoading}

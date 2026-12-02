@@ -55,9 +55,7 @@ interface ISpoolCollapsed extends ISpool {
 function collapseSpool(element: ISpool): ISpoolCollapsed {
   let filament_name: string;
   const vendor_name =
-    element.filament.vendor && "name" in element.filament.vendor
-      ? (element.filament.vendor.name as string)
-      : undefined;
+    element.filament.vendor && "name" in element.filament.vendor ? (element.filament.vendor.name as string) : undefined;
   if (vendor_name) {
     filament_name = `${vendor_name} - ${element.filament.name}`;
   } else {
@@ -103,8 +101,7 @@ const allColumns: (keyof ISpoolCollapsed & string)[] = [
   "comment",
 ];
 const defaultColumns = allColumns.filter(
-  (column_id) =>
-    ["registered", "used_length", "remaining_length", "lot_nr"].indexOf(column_id) === -1,
+  (column_id) => ["registered", "used_length", "remaining_length", "lot_nr"].indexOf(column_id) === -1,
 );
 
 export const SpoolList = () => {
@@ -151,7 +148,8 @@ export const SpoolList = () => {
         (f) => "field" in f && !["filament.vendor.name", "filament.name", "id"].includes(f.field),
       );
       const newFilters = [...otherFilters];
-      if (brandSearch.trim()) newFilters.push({ field: "filament.vendor.name", operator: "eq", value: brandSearch.trim() });
+      if (brandSearch.trim())
+        newFilters.push({ field: "filament.vendor.name", operator: "eq", value: brandSearch.trim() });
       if (nameSearch.trim()) newFilters.push({ field: "filament.name", operator: "eq", value: nameSearch.trim() });
       if (idSearch.trim()) newFilters.push({ field: "id", operator: "eq", value: idSearch.trim() });
       setFilters(newFilters, "replace");

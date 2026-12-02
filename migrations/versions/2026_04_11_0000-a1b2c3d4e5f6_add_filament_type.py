@@ -37,7 +37,9 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["filament_type_id"], ["filament_type.id"]),
         sa.PrimaryKeyConstraint("filament_type_id", "key"),
     )
-    op.create_index(op.f("ix_filament_type_field_filament_type_id"), "filament_type_field", ["filament_type_id"], unique=False)
+    op.create_index(
+        op.f("ix_filament_type_field_filament_type_id"), "filament_type_field", ["filament_type_id"], unique=False
+    )
     op.create_index(op.f("ix_filament_type_field_key"), "filament_type_field", ["key"], unique=False)
 
 

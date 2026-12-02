@@ -113,11 +113,7 @@ export const SpoolTypeEdit = () => {
         setCategories={setCategories}
       />
       <Form {...formProps} layout="vertical">
-        <Form.Item
-          label={t("spool_type.fields.vendor_name")}
-          name={["vendor_id"]}
-          rules={[{ required: true }]}
-        >
+        <Form.Item label={t("spool_type.fields.vendor_name")} name={["vendor_id"]} rules={[{ required: true }]}>
           <Select
             {...vendorSelect}
             allowClear
@@ -172,7 +168,10 @@ export const SpoolTypeEdit = () => {
       <Modal
         title="Create Spool Type Category"
         open={quickCatOpen}
-        onCancel={() => { setQuickCatOpen(false); setQuickCatName(""); }}
+        onCancel={() => {
+          setQuickCatOpen(false);
+          setQuickCatName("");
+        }}
         onOk={handleQuickCreateCategory}
         okText="Create"
         confirmLoading={quickCatLoading}

@@ -77,7 +77,12 @@ export const FilamentTypeCreate = (props: IResourceComponentsProps & CreateOrClo
         onFilled={assist.highlight}
       />
       <Form {...formProps} layout="vertical">
-        <Form.Item className={assist.cls("name")} label={t("filament_type.fields.name")} name={["name"]} rules={[{ required: true }]}>
+        <Form.Item
+          className={assist.cls("name")}
+          label={t("filament_type.fields.name")}
+          name={["name"]}
+          rules={[{ required: true }]}
+        >
           <Input maxLength={64} />
         </Form.Item>
         <Form.Item
@@ -87,7 +92,13 @@ export const FilamentTypeCreate = (props: IResourceComponentsProps & CreateOrClo
           name={["density"]}
           rules={[{ required: false, type: "number", min: 0, max: 100 }]}
         >
-          <InputNumber addonAfter="g/cm³" precision={2} formatter={formatNumberOnUserInput} parser={numberParser} style={{ width: 200 }} />
+          <InputNumber
+            addonAfter="g/cm³"
+            precision={2}
+            formatter={formatNumberOnUserInput}
+            parser={numberParser}
+            style={{ width: 200 }}
+          />
         </Form.Item>
         <Form.Item
           label={t("filament_type.fields.settings_extruder_temp")}
@@ -105,7 +116,12 @@ export const FilamentTypeCreate = (props: IResourceComponentsProps & CreateOrClo
         >
           <InputNumber addonAfter="°C" precision={0} style={{ width: 200 }} />
         </Form.Item>
-        <Form.Item className={assist.cls("comment")} label={t("filament_type.fields.comment")} name={["comment"]} rules={[{ required: false }]}>
+        <Form.Item
+          className={assist.cls("comment")}
+          label={t("filament_type.fields.comment")}
+          name={["comment"]}
+          rules={[{ required: false }]}
+        >
           <TextArea maxLength={1024} />
         </Form.Item>
         <Typography.Title level={5}>{t("settings.extra_fields.tab")}</Typography.Title>

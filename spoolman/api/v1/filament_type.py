@@ -27,7 +27,9 @@ router = APIRouter(
 class FilamentTypeParameters(BaseModel):
     name: str = Field(max_length=64, description="Filament type name.", examples=["PLA"])
     density: float | None = Field(None, ge=0, description="Default density in g/cm³.", examples=[1.24])
-    settings_extruder_temp: int | None = Field(None, ge=0, description="Default extruder temperature in °C.", examples=[210])
+    settings_extruder_temp: int | None = Field(
+        None, ge=0, description="Default extruder temperature in °C.", examples=[210]
+    )
     settings_bed_temp: int | None = Field(None, ge=0, description="Default bed temperature in °C.", examples=[60])
     comment: str | None = Field(None, max_length=1024, description="Free text comment.")
     extra: dict[str, str] | None = Field(None, description="Extra fields for this filament type.")

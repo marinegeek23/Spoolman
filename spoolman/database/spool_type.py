@@ -3,11 +3,10 @@
 import logging
 from datetime import datetime
 
-import sqlalchemy
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from spoolman.api.v1.models import EventType, SpoolType, SpoolTypeCategory, SpoolTypeEvent
+from spoolman.api.v1.models import EventType, SpoolType, SpoolTypeEvent
 from spoolman.database import models
 from spoolman.database import vendor as db_vendor
 from spoolman.database.utils import SortOrder

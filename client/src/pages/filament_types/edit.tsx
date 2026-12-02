@@ -2,7 +2,7 @@ import { Edit, useForm } from "@refinedev/antd";
 import { HttpError, useTranslate } from "@refinedev/core";
 import { Alert, Form, Input, InputNumber, Typography, message } from "antd";
 import TextArea from "antd/es/input/TextArea";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AssistButton, useAssistHighlight } from "../../components/assistModal";
 import { ExtraFieldFormItem, ParsedExtras, StringifiedExtras } from "../../components/extraFields";
 import { formatNumberOnUserInput, numberParser } from "../../utils/parsing";
@@ -59,7 +59,12 @@ export const FilamentTypeEdit = () => {
         onFilled={assist.highlight}
       />
       <Form {...formProps} layout="vertical">
-        <Form.Item className={assist.cls("name")} label={t("filament_type.fields.name")} name={["name"]} rules={[{ required: true }]}>
+        <Form.Item
+          className={assist.cls("name")}
+          label={t("filament_type.fields.name")}
+          name={["name"]}
+          rules={[{ required: true }]}
+        >
           <Input maxLength={64} />
         </Form.Item>
         <Form.Item
@@ -69,7 +74,13 @@ export const FilamentTypeEdit = () => {
           name={["density"]}
           rules={[{ required: false, type: "number", min: 0, max: 100 }]}
         >
-          <InputNumber addonAfter="g/cm³" precision={2} formatter={formatNumberOnUserInput} parser={numberParser} style={{ width: 200 }} />
+          <InputNumber
+            addonAfter="g/cm³"
+            precision={2}
+            formatter={formatNumberOnUserInput}
+            parser={numberParser}
+            style={{ width: 200 }}
+          />
         </Form.Item>
         <Form.Item
           label={t("filament_type.fields.settings_extruder_temp")}
@@ -87,7 +98,12 @@ export const FilamentTypeEdit = () => {
         >
           <InputNumber addonAfter="°C" precision={0} style={{ width: 200 }} />
         </Form.Item>
-        <Form.Item className={assist.cls("comment")} label={t("filament_type.fields.comment")} name={["comment"]} rules={[{ required: false }]}>
+        <Form.Item
+          className={assist.cls("comment")}
+          label={t("filament_type.fields.comment")}
+          name={["comment"]}
+          rules={[{ required: false }]}
+        >
           <TextArea maxLength={1024} />
         </Form.Item>
         <Typography.Title level={5}>{t("settings.extra_fields.tab")}</Typography.Title>

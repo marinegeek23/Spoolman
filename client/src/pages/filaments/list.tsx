@@ -245,7 +245,14 @@ export const FilamentList = () => {
     : undefined;
 
   // Editable weight column
-  const weightColBase = NumberColumn({ ...commonProps, id: "weight", i18ncat: "filament", unit: "g", maxDecimals: 0, width: 100 });
+  const weightColBase = NumberColumn({
+    ...commonProps,
+    id: "weight",
+    i18ncat: "filament",
+    unit: "g",
+    maxDecimals: 0,
+    width: 100,
+  });
   const editableWeightCol = weightColBase
     ? {
         ...weightColBase,
@@ -264,7 +271,9 @@ export const FilamentList = () => {
                 onChange={(v) => setEditingValue(v ?? undefined)}
                 onBlur={() => saveEdit(record.id, "weight", editingValue)}
                 onPressEnter={() => saveEdit(record.id, "weight", editingValue)}
-                onKeyDown={(e) => { if (e.key === "Escape") cancelEdit(); }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") cancelEdit();
+                }}
                 precision={0}
                 addonAfter="g"
               />
@@ -276,7 +285,14 @@ export const FilamentList = () => {
     : undefined;
 
   // Editable spool_weight column
-  const spoolWeightColBase = NumberColumn({ ...commonProps, id: "spool_weight", i18ncat: "filament", unit: "g", maxDecimals: 0, width: 100 });
+  const spoolWeightColBase = NumberColumn({
+    ...commonProps,
+    id: "spool_weight",
+    i18ncat: "filament",
+    unit: "g",
+    maxDecimals: 0,
+    width: 100,
+  });
   const editableSpoolWeightCol = spoolWeightColBase
     ? {
         ...spoolWeightColBase,
@@ -295,13 +311,17 @@ export const FilamentList = () => {
                 onChange={(v) => setEditingValue(v ?? undefined)}
                 onBlur={() => saveEdit(record.id, "spool_weight", editingValue)}
                 onPressEnter={() => saveEdit(record.id, "spool_weight", editingValue)}
-                onKeyDown={(e) => { if (e.key === "Escape") cancelEdit(); }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") cancelEdit();
+                }}
                 precision={0}
                 addonAfter="g"
               />
             );
           }
-          return (spoolWeightColBase.render ? spoolWeightColBase.render(value, record, index) : value) as React.ReactNode;
+          return (
+            spoolWeightColBase.render ? spoolWeightColBase.render(value, record, index) : value
+          ) as React.ReactNode;
         },
       }
     : undefined;

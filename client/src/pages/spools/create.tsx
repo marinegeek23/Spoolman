@@ -1,7 +1,21 @@
 import { MinusOutlined, PlusOutlined } from "@ant-design/icons";
 import { Create, useForm, useThemedLayoutContext } from "@refinedev/antd";
 import { HttpError, IResourceComponentsProps, useTranslate } from "@refinedev/core";
-import { Alert, Button, Checkbox, DatePicker, Divider, Form, Input, InputNumber, Modal, Radio, Select, Typography, theme } from "antd";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  DatePicker,
+  Divider,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Radio,
+  Select,
+  Typography,
+  theme,
+} from "antd";
 import TextArea from "antd/es/input/TextArea";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
@@ -133,9 +147,7 @@ export const SpoolCreate = (props: IResourceComponentsProps & CreateOrCloneProps
     if (quantity > 1) {
       const submit = Array(quantity).fill(values);
       const results = await Promise.all(submit.map((r) => onFinish(r)));
-      const ids = results
-        .filter((r): r is { data: ISpool } => r != null && "data" in r)
-        .map((r) => r.data.id);
+      const ids = results.filter((r): r is { data: ISpool } => r != null && "data" in r).map((r) => r.data.id);
       newIds.push(...ids);
       if (addToPrintQueue && ids.length > 0) {
         setPrintQueue((prev) => [...prev, ...ids]);
@@ -356,285 +368,285 @@ export const SpoolCreate = (props: IResourceComponentsProps & CreateOrCloneProps
         wrapperProps={{ style: { paddingTop: 48 } }}
         headerButtons={() => null}
         footerButtons={() => (
-        <>
-          <Checkbox checked={addToPrintQueue} onChange={(e) => setAddToPrintQueue(e.target.checked)}>
-            {t("spool.form.add_to_print_queue")}
-          </Checkbox>
-          <div
-            style={{ display: "flex", backgroundColor: "#141414", border: "1px solid #424242", borderRadius: "6px" }}
-          >
-            <Button type="text" style={{ padding: 0, width: 32, height: 32 }} onClick={decrementQty}>
-              <MinusOutlined />
+          <>
+            <Checkbox checked={addToPrintQueue} onChange={(e) => setAddToPrintQueue(e.target.checked)}>
+              {t("spool.form.add_to_print_queue")}
+            </Checkbox>
+            <div
+              style={{ display: "flex", backgroundColor: "#141414", border: "1px solid #424242", borderRadius: "6px" }}
+            >
+              <Button type="text" style={{ padding: 0, width: 32, height: 32 }} onClick={decrementQty}>
+                <MinusOutlined />
+              </Button>
+              <InputNumber name="Quantity" min={1} id="qty-input" controls={false} value={quantity}></InputNumber>
+              <Button type="text" style={{ padding: 0, width: 32, height: 32 }} onClick={incrementQty}>
+                <PlusOutlined />
+              </Button>
+            </div>
+            <Button type="primary" onClick={() => handleSubmit("list")}>
+              {t("buttons.save")}
             </Button>
-            <InputNumber name="Quantity" min={1} id="qty-input" controls={false} value={quantity}></InputNumber>
-            <Button type="text" style={{ padding: 0, width: 32, height: 32 }} onClick={incrementQty}>
-              <PlusOutlined />
+            <Button type="primary" onClick={() => handleSubmit("create")}>
+              {t("buttons.saveAndAdd")}
             </Button>
-          </div>
-          <Button type="primary" onClick={() => handleSubmit("list")}>
-            {t("buttons.save")}
-          </Button>
-          <Button type="primary" onClick={() => handleSubmit("create")}>
-            {t("buttons.saveAndAdd")}
-          </Button>
-        </>
+          </>
         )}
       >
-      <SpoolAssistModal
-        open={isAssistOpen}
-        onClose={() => setIsAssistOpen(false)}
-        form={form}
-        onFilled={assist.highlight}
-        filament={selectedFilament as { label: string; weight?: number; spool_weight?: number } | null}
-      />
-      <Form {...formProps} layout="vertical">
-        <Form.Item
-          label={t("spool.fields.first_used")}
-          name={["first_used"]}
-          rules={[
-            {
-              required: false,
-            },
-          ]}
-          getValueProps={(value) => ({
-            value: value ? dayjs(value) : undefined,
-          })}
-        >
-          <DatePicker showTime format="YYYY-MM-DD HH:mm:ss" />
-        </Form.Item>
-        <Form.Item
-          label={t("spool.fields.last_used")}
-          name={["last_used"]}
-          rules={[
-            {
-              required: false,
-            },
-          ]}
-          getValueProps={(value) => ({
-            value: value ? dayjs(value) : undefined,
-          })}
-        >
-          <DatePicker showTime format="YYYY-MM-DD HH:mm:ss" />
-        </Form.Item>
-        <Form.Item
-          label={t("spool.fields.filament")}
-          name={["filament_id"]}
-          rules={[
-            {
-              required: true,
-            },
-          ]}
-        >
-          <Select
-            options={filamentOptions}
-            showSearch
-            filterOption={(input, option) => typeof option?.label === "string" && searchMatches(input, option?.label)}
-          />
-        </Form.Item>
-        {selectedFilament?.is_internal === false && (
-          <Alert message={t("spool.fields_help.external_filament")} type="info" />
-        )}
-        <Form.Item
-          label={t("spool.fields.price")}
-          help={t("spool.fields_help.price")}
-          className={assist.cls("price")}
-          name={["price"]}
-          rules={[
-            {
-              required: false,
-              type: "number",
-              min: 0,
-            },
-          ]}
-        >
-          <InputNumber
-            addonAfter={getCurrencySymbol(undefined, currency)}
-            precision={2}
-            formatter={formatNumberOnUserInput}
-            parser={numberParserAllowEmpty}
-          />
-        </Form.Item>
-        <Form.Item
-          label={t("spool.fields.initial_weight")}
-          help={t("spool.fields_help.initial_weight")}
-          className={assist.cls("initial_weight")}
-          name={["initial_weight"]}
-          rules={[
-            {
-              required: false,
-              type: "number",
-              min: 0,
-            },
-          ]}
-        >
-          <InputNumber addonAfter="g" precision={1} />
-        </Form.Item>
-
-        <Form.Item
-          label={t("spool.fields.spool_weight")}
-          help={t("spool.fields_help.spool_weight")}
-          className={assist.cls("spool_weight")}
-          name={["spool_weight"]}
-          rules={[
-            {
-              required: false,
-              type: "number",
-              min: 0,
-            },
-          ]}
-        >
-          <InputNumber addonAfter="g" precision={1} />
-        </Form.Item>
-
-        <Form.Item hidden={true} name={["used_weight"]} initialValue={0}>
-          <InputNumber value={usedWeight} />
-        </Form.Item>
-
-        <Form.Item label={t("spool.fields.weight_to_use")} help={t("spool.fields_help.weight_to_use")}>
-          <Radio.Group
-            onChange={(value) => {
-              setWeightToEnter(value.target.value);
-            }}
-            defaultValue={WeightToEnter.used_weight}
-            value={weightToEnter}
+        <SpoolAssistModal
+          open={isAssistOpen}
+          onClose={() => setIsAssistOpen(false)}
+          form={form}
+          onFilled={assist.highlight}
+          filament={selectedFilament as { label: string; weight?: number; spool_weight?: number } | null}
+        />
+        <Form {...formProps} layout="vertical">
+          <Form.Item
+            label={t("spool.fields.first_used")}
+            name={["first_used"]}
+            rules={[
+              {
+                required: false,
+              },
+            ]}
+            getValueProps={(value) => ({
+              value: value ? dayjs(value) : undefined,
+            })}
           >
-            <Radio.Button value={WeightToEnter.used_weight}>{t("spool.fields.used_weight")}</Radio.Button>
-            <Radio.Button value={WeightToEnter.remaining_weight} disabled={!isRemainingWeightEnabled()}>
-              {t("spool.fields.remaining_weight")}
-            </Radio.Button>
-            <Radio.Button value={WeightToEnter.measured_weight} disabled={!isMeasuredWeightEnabled()}>
-              {t("spool.fields.measured_weight")}
-            </Radio.Button>
-          </Radio.Group>
-        </Form.Item>
+            <DatePicker showTime format="YYYY-MM-DD HH:mm:ss" />
+          </Form.Item>
+          <Form.Item
+            label={t("spool.fields.last_used")}
+            name={["last_used"]}
+            rules={[
+              {
+                required: false,
+              },
+            ]}
+            getValueProps={(value) => ({
+              value: value ? dayjs(value) : undefined,
+            })}
+          >
+            <DatePicker showTime format="YYYY-MM-DD HH:mm:ss" />
+          </Form.Item>
+          <Form.Item
+            label={t("spool.fields.filament")}
+            name={["filament_id"]}
+            rules={[
+              {
+                required: true,
+              },
+            ]}
+          >
+            <Select
+              options={filamentOptions}
+              showSearch
+              filterOption={(input, option) => typeof option?.label === "string" && searchMatches(input, option?.label)}
+            />
+          </Form.Item>
+          {selectedFilament?.is_internal === false && (
+            <Alert message={t("spool.fields_help.external_filament")} type="info" />
+          )}
+          <Form.Item
+            label={t("spool.fields.price")}
+            help={t("spool.fields_help.price")}
+            className={assist.cls("price")}
+            name={["price"]}
+            rules={[
+              {
+                required: false,
+                type: "number",
+                min: 0,
+              },
+            ]}
+          >
+            <InputNumber
+              addonAfter={getCurrencySymbol(undefined, currency)}
+              precision={2}
+              formatter={formatNumberOnUserInput}
+              parser={numberParserAllowEmpty}
+            />
+          </Form.Item>
+          <Form.Item
+            label={t("spool.fields.initial_weight")}
+            help={t("spool.fields_help.initial_weight")}
+            className={assist.cls("initial_weight")}
+            name={["initial_weight"]}
+            rules={[
+              {
+                required: false,
+                type: "number",
+                min: 0,
+              },
+            ]}
+          >
+            <InputNumber addonAfter="g" precision={1} />
+          </Form.Item>
 
-        <Form.Item label={t("spool.fields.used_weight")} help={t("spool.fields_help.used_weight")} initialValue={0}>
-          <InputNumber
-            min={0}
-            addonAfter="g"
-            precision={1}
-            formatter={formatNumberOnUserInput}
-            parser={numberParser}
-            disabled={weightToEnter != WeightToEnter.used_weight}
-            value={usedWeight}
-            onChange={(value) => {
-              weightChange(value ?? 0);
-            }}
-          />
-        </Form.Item>
-        <Form.Item
-          label={t("spool.fields.remaining_weight")}
-          help={t("spool.fields_help.remaining_weight")}
-          initialValue={0}
-        >
-          <InputNumber
-            min={0}
-            addonAfter="g"
-            precision={1}
-            formatter={formatNumberOnUserInput}
-            parser={numberParser}
-            disabled={weightToEnter != WeightToEnter.remaining_weight}
-            value={getRemainingWeight()}
-            onChange={(value) => {
-              weightChange(getFilamentWeight() - (value ?? 0));
-            }}
-          />
-        </Form.Item>
-        <Form.Item
-          label={t("spool.fields.measured_weight")}
-          help={t("spool.fields_help.measured_weight")}
-          initialValue={0}
-        >
-          <InputNumber
-            min={0}
-            addonAfter="g"
-            precision={1}
-            formatter={formatNumberOnUserInput}
-            parser={numberParser}
-            disabled={weightToEnter != WeightToEnter.measured_weight}
-            value={getMeasuredWeight()}
-            onChange={(value) => {
-              const totalWeight = getGrossWeight();
-              weightChange(totalWeight - (value ?? 0));
-            }}
-          />
-        </Form.Item>
-        <Form.Item
-          label={t("spool.fields.location")}
-          help={t("spool.fields_help.location")}
-          name={["location"]}
-          rules={[
-            {
-              required: false,
-            },
-          ]}
-        >
-          <Select
-            dropdownRender={(menu) => (
-              <>
-                {menu}
-                <Divider style={{ margin: "8px 0" }} />
-                <Input
-                  placeholder={t("spool.form.new_location_prompt")}
-                  value={newLocation}
-                  onChange={(event) => setNewLocation(event.target.value)}
-                />
-              </>
-            )}
-            loading={locations.isLoading}
-            options={allLocations.map((item) => ({ label: item, value: item }))}
-          />
-        </Form.Item>
-        <Form.Item
-          label={t("spool.fields.lot_nr")}
-          help={t("spool.fields_help.lot_nr")}
-          name={["lot_nr"]}
-          rules={[
-            {
-              required: false,
-            },
-          ]}
-        >
-          <Input maxLength={64} />
-        </Form.Item>
-        <Form.Item
-          label={t("spool.fields.comment")}
-          name={["comment"]}
-          rules={[
-            {
-              required: false,
-            },
-          ]}
-        >
-          <TextArea maxLength={1024} />
-        </Form.Item>
-        <Typography.Title level={5}>{t("settings.extra_fields.tab")}</Typography.Title>
-        {extraFields.data?.map((field, index) => (
-          <ExtraFieldFormItem key={index} field={field} />
-        ))}
-      </Form>
-    </Create>
-    <Modal
-      open={printModalOpen}
-      onCancel={() => {
-        setPrintModalOpen(false);
-        redirect(redirectAfterPrintRef.current);
-      }}
-      width="95vw"
-      style={{ top: 20 }}
-      title="Print Labels"
-      footer={null}
-      destroyOnHidden
-    >
-      <SpoolQRCodePrintingDialog
-        spoolIds={printModalSpoolIds}
-        onClose={() => {
+          <Form.Item
+            label={t("spool.fields.spool_weight")}
+            help={t("spool.fields_help.spool_weight")}
+            className={assist.cls("spool_weight")}
+            name={["spool_weight"]}
+            rules={[
+              {
+                required: false,
+                type: "number",
+                min: 0,
+              },
+            ]}
+          >
+            <InputNumber addonAfter="g" precision={1} />
+          </Form.Item>
+
+          <Form.Item hidden={true} name={["used_weight"]} initialValue={0}>
+            <InputNumber value={usedWeight} />
+          </Form.Item>
+
+          <Form.Item label={t("spool.fields.weight_to_use")} help={t("spool.fields_help.weight_to_use")}>
+            <Radio.Group
+              onChange={(value) => {
+                setWeightToEnter(value.target.value);
+              }}
+              defaultValue={WeightToEnter.used_weight}
+              value={weightToEnter}
+            >
+              <Radio.Button value={WeightToEnter.used_weight}>{t("spool.fields.used_weight")}</Radio.Button>
+              <Radio.Button value={WeightToEnter.remaining_weight} disabled={!isRemainingWeightEnabled()}>
+                {t("spool.fields.remaining_weight")}
+              </Radio.Button>
+              <Radio.Button value={WeightToEnter.measured_weight} disabled={!isMeasuredWeightEnabled()}>
+                {t("spool.fields.measured_weight")}
+              </Radio.Button>
+            </Radio.Group>
+          </Form.Item>
+
+          <Form.Item label={t("spool.fields.used_weight")} help={t("spool.fields_help.used_weight")} initialValue={0}>
+            <InputNumber
+              min={0}
+              addonAfter="g"
+              precision={1}
+              formatter={formatNumberOnUserInput}
+              parser={numberParser}
+              disabled={weightToEnter != WeightToEnter.used_weight}
+              value={usedWeight}
+              onChange={(value) => {
+                weightChange(value ?? 0);
+              }}
+            />
+          </Form.Item>
+          <Form.Item
+            label={t("spool.fields.remaining_weight")}
+            help={t("spool.fields_help.remaining_weight")}
+            initialValue={0}
+          >
+            <InputNumber
+              min={0}
+              addonAfter="g"
+              precision={1}
+              formatter={formatNumberOnUserInput}
+              parser={numberParser}
+              disabled={weightToEnter != WeightToEnter.remaining_weight}
+              value={getRemainingWeight()}
+              onChange={(value) => {
+                weightChange(getFilamentWeight() - (value ?? 0));
+              }}
+            />
+          </Form.Item>
+          <Form.Item
+            label={t("spool.fields.measured_weight")}
+            help={t("spool.fields_help.measured_weight")}
+            initialValue={0}
+          >
+            <InputNumber
+              min={0}
+              addonAfter="g"
+              precision={1}
+              formatter={formatNumberOnUserInput}
+              parser={numberParser}
+              disabled={weightToEnter != WeightToEnter.measured_weight}
+              value={getMeasuredWeight()}
+              onChange={(value) => {
+                const totalWeight = getGrossWeight();
+                weightChange(totalWeight - (value ?? 0));
+              }}
+            />
+          </Form.Item>
+          <Form.Item
+            label={t("spool.fields.location")}
+            help={t("spool.fields_help.location")}
+            name={["location"]}
+            rules={[
+              {
+                required: false,
+              },
+            ]}
+          >
+            <Select
+              dropdownRender={(menu) => (
+                <>
+                  {menu}
+                  <Divider style={{ margin: "8px 0" }} />
+                  <Input
+                    placeholder={t("spool.form.new_location_prompt")}
+                    value={newLocation}
+                    onChange={(event) => setNewLocation(event.target.value)}
+                  />
+                </>
+              )}
+              loading={locations.isLoading}
+              options={allLocations.map((item) => ({ label: item, value: item }))}
+            />
+          </Form.Item>
+          <Form.Item
+            label={t("spool.fields.lot_nr")}
+            help={t("spool.fields_help.lot_nr")}
+            name={["lot_nr"]}
+            rules={[
+              {
+                required: false,
+              },
+            ]}
+          >
+            <Input maxLength={64} />
+          </Form.Item>
+          <Form.Item
+            label={t("spool.fields.comment")}
+            name={["comment"]}
+            rules={[
+              {
+                required: false,
+              },
+            ]}
+          >
+            <TextArea maxLength={1024} />
+          </Form.Item>
+          <Typography.Title level={5}>{t("settings.extra_fields.tab")}</Typography.Title>
+          {extraFields.data?.map((field, index) => (
+            <ExtraFieldFormItem key={index} field={field} />
+          ))}
+        </Form>
+      </Create>
+      <Modal
+        open={printModalOpen}
+        onCancel={() => {
           setPrintModalOpen(false);
           redirect(redirectAfterPrintRef.current);
         }}
-      />
-    </Modal>
-  </>
+        width="95vw"
+        style={{ top: 20 }}
+        title="Print Labels"
+        footer={null}
+        destroyOnHidden
+      >
+        <SpoolQRCodePrintingDialog
+          spoolIds={printModalSpoolIds}
+          onClose={() => {
+            setPrintModalOpen(false);
+            redirect(redirectAfterPrintRef.current);
+          }}
+        />
+      </Modal>
+    </>
   );
 };
 

@@ -1,7 +1,22 @@
 import { Create, useForm, useSelect, useThemedLayoutContext } from "@refinedev/antd";
 import { HttpError, IResourceComponentsProps, useInvalidate, useTranslate } from "@refinedev/core";
 import { BarcodeOutlined, CameraOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Checkbox, Col, ColorPicker, Divider, Form, Input, InputNumber, Modal, Radio, Row, Select, Typography, theme } from "antd";
+import {
+  Button,
+  Checkbox,
+  Col,
+  ColorPicker,
+  Divider,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Radio,
+  Row,
+  Select,
+  Typography,
+  theme,
+} from "antd";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -204,7 +219,13 @@ export const FilamentCreate = (props: IResourceComponentsProps & CreateOrClonePr
 
   useEffect(() => {
     if (props.mode !== "create") return;
-    const newName = generateFilamentName(watchedVendorName, watchedMaterial, colorType, watchedColorHex, watchedMultiColorHexes);
+    const newName = generateFilamentName(
+      watchedVendorName,
+      watchedMaterial,
+      colorType,
+      watchedColorHex,
+      watchedMultiColorHexes,
+    );
     if (!newName) return;
     const currentName = (form.getFieldValue("name") as string) ?? "";
     if (currentName && currentName !== lastAutoName.current) return;
@@ -389,335 +410,346 @@ export const FilamentCreate = (props: IResourceComponentsProps & CreateOrClonePr
         isLoading={formLoading}
         wrapperProps={{ style: { paddingTop: 48 } }}
         headerButtons={() => null}
-      footerButtons={() => (
-        <>
-          <Button type="primary" onClick={() => handleSubmit("list")}>
-            {t("buttons.save")}
-          </Button>
-          <Button type="primary" onClick={() => handleSubmit("create")}>
-            {t("buttons.saveAndAdd")}
-          </Button>
-        </>
-      )}
-    >
-      <FilamentImportModal
-        isOpen={isImportExtOpen}
-        onImport={(value) => {
-          setIsImportExtOpen(false);
-          importFilament(value);
-        }}
-        onClose={() => setIsImportExtOpen(false)}
-      />
-      <FilamentAssistModal
-        open={isAssistOpen}
-        onClose={() => setIsAssistOpen(false)}
-        form={form}
-        vendors={(vendorSelect.options ?? []) as { label: string; value: number }[]}
-        filamentTypes={filamentTypeQuery.data?.data ?? []}
-        currency={currency}
-        colorType={colorType}
-        setColorType={setColorType}
-        onFilled={assist.highlight}
-        mode={assistMode}
-      />
-      <Form {...formProps} layout="vertical">
-        <Form.Item
-          label={t("filament.fields.vendor")}
-          className={assist.cls("vendor_id")}
-          name={["vendor_id"]}
-          rules={[
-            {
-              required: true,
-            },
-          ]}
-        >
-          <Select
-            {...vendorSelect}
-            allowClear
-            filterSort={(a, b) => {
-              return a?.label && b?.label
-                ? (a.label as string).localeCompare(b.label as string, undefined, { sensitivity: "base" })
-                : 0;
-            }}
-            filterOption={(input, option) =>
-              typeof option?.label === "string" && option?.label.toLowerCase().includes(input.toLowerCase())
-            }
-          />
-        </Form.Item>
-        <Form.Item
-          className={assist.cls("filament_type_id")}
-          label={t("filament.fields.material")}
-          help={t("filament.fields_help.material")}
-        >
-          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <Form.Item name={["filament_type_id"]} rules={[{ required: true }]} noStyle>
-              <Select
-                {...filamentTypeSelect}
-                options={sortedFilamentTypeOptions}
-                allowClear
-                placeholder="Select a material type"
-                style={{ width: 220 }}
-                filterOption={(input, option) =>
-                  typeof option?.label === "string" && option.label.toLowerCase().includes(input.toLowerCase())
-                }
-              />
-            </Form.Item>
-            <Button
-              size="small"
-              icon={<PlusOutlined />}
-              onClick={() => setQuickTypeOpen(true)}
-            >
-              New Type
+        footerButtons={() => (
+          <>
+            <Button type="primary" onClick={() => handleSubmit("list")}>
+              {t("buttons.save")}
             </Button>
-            <Radio.Group
-              size="small"
-              value={ftSortOrder}
-              onChange={(e) => setFtSortOrder(e.target.value)}
-              optionType="button"
-              options={[
-                { label: "Last Added", value: "lastAdded" },
-                { label: "A→Z", value: "alphAsc" },
-                { label: "Z→A", value: "alphDesc" },
-              ]}
-            />
-          </div>
-        </Form.Item>
-        <Form.Item name={["material"]} hidden>
-          <Input />
-        </Form.Item>
-        <Modal
-          title="Create Filament Type"
-          open={quickTypeOpen}
-          onCancel={() => { setQuickTypeOpen(false); setQuickTypeName(""); }}
-          onOk={handleQuickCreateFilamentType}
-          okText="Create"
-          confirmLoading={quickTypeLoading}
-          okButtonProps={{ disabled: !quickTypeName.trim() }}
-        >
-          <Form layout="vertical" style={{ marginTop: 16 }}>
-            <Form.Item label="Name" required>
-              <Input
-                value={quickTypeName}
-                onChange={(e) => setQuickTypeName(e.target.value)}
-                onPressEnter={handleQuickCreateFilamentType}
-                maxLength={64}
-                autoFocus
-                placeholder="e.g. PLA, PETG, ABS"
-              />
-            </Form.Item>
-          </Form>
-        </Modal>
-        <Form.Item label={t("filament.fields.color_hex")}>
-          <Radio.Group
-            onChange={(value) => {
-              setColorType(value.target.value);
-            }}
-            defaultValue={colorType}
-            value={colorType}
-          >
-            <Radio.Button value={"single"}>{t("filament.fields.single_color")}</Radio.Button>
-            <Radio.Button value={"multi"}>{t("filament.fields.multi_color")}</Radio.Button>
-          </Radio.Group>
-        </Form.Item>
-        {colorType == "single" && (
-          <Form.Item
-            className={assist.cls("color_hex")}
-            name={"color_hex"}
-            rules={[
-              {
-                required: false,
-              },
-            ]}
-            getValueFromEvent={(e) => {
-              return e?.toHex();
-            }}
-          >
-            <ColorPicker format="hex" />
-          </Form.Item>
+            <Button type="primary" onClick={() => handleSubmit("create")}>
+              {t("buttons.saveAndAdd")}
+            </Button>
+          </>
         )}
-        {colorType == "multi" && (
+      >
+        <FilamentImportModal
+          isOpen={isImportExtOpen}
+          onImport={(value) => {
+            setIsImportExtOpen(false);
+            importFilament(value);
+          }}
+          onClose={() => setIsImportExtOpen(false)}
+        />
+        <FilamentAssistModal
+          open={isAssistOpen}
+          onClose={() => setIsAssistOpen(false)}
+          form={form}
+          vendors={(vendorSelect.options ?? []) as { label: string; value: number }[]}
+          filamentTypes={filamentTypeQuery.data?.data ?? []}
+          currency={currency}
+          colorType={colorType}
+          setColorType={setColorType}
+          onFilled={assist.highlight}
+          mode={assistMode}
+        />
+        <Form {...formProps} layout="vertical">
           <Form.Item
-            className={assist.cls("multi_color_direction")}
-            name={"multi_color_direction"}
-            help={t("filament.fields_help.multi_color_direction")}
+            label={t("filament.fields.vendor")}
+            className={assist.cls("vendor_id")}
+            name={["vendor_id"]}
             rules={[
               {
                 required: true,
               },
             ]}
-            initialValue={"coaxial"}
           >
-            <Radio.Group>
-              <Radio.Button value={"coaxial"}>{t("filament.fields.coaxial")}</Radio.Button>
-              <Radio.Button value={"longitudinal"}>{t("filament.fields.longitudinal")}</Radio.Button>
+            <Select
+              {...vendorSelect}
+              allowClear
+              filterSort={(a, b) => {
+                return a?.label && b?.label
+                  ? (a.label as string).localeCompare(b.label as string, undefined, { sensitivity: "base" })
+                  : 0;
+              }}
+              filterOption={(input, option) =>
+                typeof option?.label === "string" && option?.label.toLowerCase().includes(input.toLowerCase())
+              }
+            />
+          </Form.Item>
+          <Form.Item
+            className={assist.cls("filament_type_id")}
+            label={t("filament.fields.material")}
+            help={t("filament.fields_help.material")}
+          >
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <Form.Item name={["filament_type_id"]} rules={[{ required: true }]} noStyle>
+                <Select
+                  {...filamentTypeSelect}
+                  options={sortedFilamentTypeOptions}
+                  allowClear
+                  placeholder="Select a material type"
+                  style={{ width: 220 }}
+                  filterOption={(input, option) =>
+                    typeof option?.label === "string" && option.label.toLowerCase().includes(input.toLowerCase())
+                  }
+                />
+              </Form.Item>
+              <Button size="small" icon={<PlusOutlined />} onClick={() => setQuickTypeOpen(true)}>
+                New Type
+              </Button>
+              <Radio.Group
+                size="small"
+                value={ftSortOrder}
+                onChange={(e) => setFtSortOrder(e.target.value)}
+                optionType="button"
+                options={[
+                  { label: "Last Added", value: "lastAdded" },
+                  { label: "A→Z", value: "alphAsc" },
+                  { label: "Z→A", value: "alphDesc" },
+                ]}
+              />
+            </div>
+          </Form.Item>
+          <Form.Item name={["material"]} hidden>
+            <Input />
+          </Form.Item>
+          <Modal
+            title="Create Filament Type"
+            open={quickTypeOpen}
+            onCancel={() => {
+              setQuickTypeOpen(false);
+              setQuickTypeName("");
+            }}
+            onOk={handleQuickCreateFilamentType}
+            okText="Create"
+            confirmLoading={quickTypeLoading}
+            okButtonProps={{ disabled: !quickTypeName.trim() }}
+          >
+            <Form layout="vertical" style={{ marginTop: 16 }}>
+              <Form.Item label="Name" required>
+                <Input
+                  value={quickTypeName}
+                  onChange={(e) => setQuickTypeName(e.target.value)}
+                  onPressEnter={handleQuickCreateFilamentType}
+                  maxLength={64}
+                  autoFocus
+                  placeholder="e.g. PLA, PETG, ABS"
+                />
+              </Form.Item>
+            </Form>
+          </Modal>
+          <Form.Item label={t("filament.fields.color_hex")}>
+            <Radio.Group
+              onChange={(value) => {
+                setColorType(value.target.value);
+              }}
+              defaultValue={colorType}
+              value={colorType}
+            >
+              <Radio.Button value={"single"}>{t("filament.fields.single_color")}</Radio.Button>
+              <Radio.Button value={"multi"}>{t("filament.fields.multi_color")}</Radio.Button>
             </Radio.Group>
           </Form.Item>
-        )}
-        {colorType == "multi" && (
+          {colorType == "single" && (
+            <Form.Item
+              className={assist.cls("color_hex")}
+              name={"color_hex"}
+              rules={[
+                {
+                  required: false,
+                },
+              ]}
+              getValueFromEvent={(e) => {
+                return e?.toHex();
+              }}
+            >
+              <ColorPicker format="hex" />
+            </Form.Item>
+          )}
+          {colorType == "multi" && (
+            <Form.Item
+              className={assist.cls("multi_color_direction")}
+              name={"multi_color_direction"}
+              help={t("filament.fields_help.multi_color_direction")}
+              rules={[
+                {
+                  required: true,
+                },
+              ]}
+              initialValue={"coaxial"}
+            >
+              <Radio.Group>
+                <Radio.Button value={"coaxial"}>{t("filament.fields.coaxial")}</Radio.Button>
+                <Radio.Button value={"longitudinal"}>{t("filament.fields.longitudinal")}</Radio.Button>
+              </Radio.Group>
+            </Form.Item>
+          )}
+          {colorType == "multi" && (
+            <Form.Item
+              className={assist.cls("multi_color_hexes")}
+              name={"multi_color_hexes"}
+              rules={[
+                {
+                  required: false,
+                },
+              ]}
+            >
+              <MultiColorPicker min={2} max={14} />
+            </Form.Item>
+          )}
           <Form.Item
-            className={assist.cls("multi_color_hexes")}
-            name={"multi_color_hexes"}
+            label={t("filament.fields.name")}
+            help={t("filament.fields_help.name")}
+            className={assist.cls("name")}
+            name={["name"]}
             rules={[
               {
                 required: false,
               },
             ]}
           >
-            <MultiColorPicker min={2} max={14} />
+            <Input maxLength={64} />
           </Form.Item>
-        )}
-        <Form.Item
-          label={t("filament.fields.name")}
-          help={t("filament.fields_help.name")}
-          className={assist.cls("name")}
-          name={["name"]}
-          rules={[
-            {
-              required: false,
-            },
-          ]}
-        >
-          <Input maxLength={64} />
-        </Form.Item>
-        <Row gutter={24}>
-          <Col xs={24} sm={12}>
-            <Form.Item
-              label={t("filament.fields.density")}
-              className={assist.cls("density")}
-              name={["density"]}
-              rules={[{ required: true, type: "number", min: 0, max: 100 }]}
-            >
-              <InputNumber addonAfter="g/cm³" precision={2} formatter={formatNumberOnUserInput} parser={numberParser} style={{ width: "100%" }} />
-            </Form.Item>
-            <Form.Item
-              label={t("filament.fields.diameter")}
-              className={assist.cls("diameter")}
-              name={["diameter"]}
-              initialValue={1.75}
-              rules={[{ required: true, type: "number", min: 0, max: 10 }]}
-            >
-              <InputNumber addonAfter="mm" precision={2} formatter={formatNumberOnUserInput} parser={numberParser} style={{ width: "100%" }} />
-            </Form.Item>
-            <Form.Item
-              label={t("filament.fields.weight")}
-              help={t("filament.fields_help.weight")}
-              className={assist.cls("weight")}
-              name={["weight"]}
-              initialValue={1000}
-              rules={[{ required: false, type: "number", min: 0 }]}
-            >
-              <InputNumber addonAfter="g" precision={1} style={{ width: "100%" }} />
-            </Form.Item>
-            <Form.Item
-              label={t("filament.fields.spool_weight")}
-              help={t("filament.fields_help.spool_weight")}
-              className={assist.cls("spool_weight")}
-              name={["spool_weight"]}
-              rules={[{ required: false, type: "number", min: 0 }]}
-            >
-              <InputNumber addonAfter="g" precision={1} style={{ width: "100%" }} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={12}>
-            <Form.Item
-              label={t("filament.fields.price")}
-              help={t("filament.fields_help.price")}
-              className={assist.cls("price")}
-              name={["price"]}
-              rules={[{ required: false, type: "number", min: 0 }]}
-            >
-              <InputNumber
-                addonAfter={getCurrencySymbol(undefined, currency)}
-                precision={2}
-                formatter={formatNumberOnUserInput}
-                parser={numberParserAllowEmpty}
-                style={{ width: "100%" }}
+          <Row gutter={24}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                label={t("filament.fields.density")}
+                className={assist.cls("density")}
+                name={["density"]}
+                rules={[{ required: true, type: "number", min: 0, max: 100 }]}
+              >
+                <InputNumber
+                  addonAfter="g/cm³"
+                  precision={2}
+                  formatter={formatNumberOnUserInput}
+                  parser={numberParser}
+                  style={{ width: "100%" }}
+                />
+              </Form.Item>
+              <Form.Item
+                label={t("filament.fields.diameter")}
+                className={assist.cls("diameter")}
+                name={["diameter"]}
+                initialValue={1.75}
+                rules={[{ required: true, type: "number", min: 0, max: 10 }]}
+              >
+                <InputNumber
+                  addonAfter="mm"
+                  precision={2}
+                  formatter={formatNumberOnUserInput}
+                  parser={numberParser}
+                  style={{ width: "100%" }}
+                />
+              </Form.Item>
+              <Form.Item
+                label={t("filament.fields.weight")}
+                help={t("filament.fields_help.weight")}
+                className={assist.cls("weight")}
+                name={["weight"]}
+                initialValue={1000}
+                rules={[{ required: false, type: "number", min: 0 }]}
+              >
+                <InputNumber addonAfter="g" precision={1} style={{ width: "100%" }} />
+              </Form.Item>
+              <Form.Item
+                label={t("filament.fields.spool_weight")}
+                help={t("filament.fields_help.spool_weight")}
+                className={assist.cls("spool_weight")}
+                name={["spool_weight"]}
+                rules={[{ required: false, type: "number", min: 0 }]}
+              >
+                <InputNumber addonAfter="g" precision={1} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                label={t("filament.fields.price")}
+                help={t("filament.fields_help.price")}
+                className={assist.cls("price")}
+                name={["price"]}
+                rules={[{ required: false, type: "number", min: 0 }]}
+              >
+                <InputNumber
+                  addonAfter={getCurrencySymbol(undefined, currency)}
+                  precision={2}
+                  formatter={formatNumberOnUserInput}
+                  parser={numberParserAllowEmpty}
+                  style={{ width: "100%" }}
+                />
+              </Form.Item>
+              <Form.Item
+                label={t("filament.fields.settings_extruder_temp")}
+                className={assist.cls("settings_extruder_temp")}
+                name={["settings_extruder_temp"]}
+                rules={[{ required: false, type: "number", min: 0 }]}
+              >
+                <InputNumber addonAfter="°C" precision={0} style={{ width: "100%" }} />
+              </Form.Item>
+              <Form.Item
+                label={t("filament.fields.settings_bed_temp")}
+                className={assist.cls("settings_bed_temp")}
+                name={["settings_bed_temp"]}
+                rules={[{ required: false, type: "number", min: 0 }]}
+              >
+                <InputNumber addonAfter="°C" precision={0} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+          </Row>
+          {/* Only shown once a barcode or photo lookup has filled it in */}
+          <Form.Item
+            label={t("filament.fields.article_number")}
+            help={t("filament.fields_help.article_number")}
+            className={assist.cls("article_number")}
+            name={["article_number"]}
+            hidden={!watchedArticleNumber}
+          >
+            <Input maxLength={64} />
+          </Form.Item>
+          <Divider />
+          <Typography.Title level={5}>Create Spools</Typography.Title>
+          <div style={{ display: "flex", alignItems: "center", gap: 24, marginBottom: 8 }}>
+            <InputNumber
+              min={0}
+              max={100}
+              precision={0}
+              value={spoolQuantity}
+              onChange={(v) => setSpoolQuantity(v ?? 0)}
+              style={{ width: 120 }}
+            />
+            {spoolQuantity > 0 && (
+              <Checkbox checked={addToPrintQueue} onChange={(e) => setAddToPrintQueue(e.target.checked)}>
+                Add to print queue
+              </Checkbox>
+            )}
+          </div>
+          {spoolQuantity > 0 && (
+            <Form.Item label="Print labels" style={{ marginBottom: 0 }}>
+              <Select
+                allowClear
+                placeholder="Select a print preset (optional)"
+                style={{ width: "50%" }}
+                value={selectedPrintPresetId}
+                onChange={(v) => {
+                  setSelectedPrintPresetId(v);
+                  if (v) setAddToPrintQueue(false);
+                }}
+                options={printPresets?.map((p) => ({
+                  label: p.labelSettings.printSettings.name || "Unnamed preset",
+                  value: p.labelSettings.printSettings.id,
+                }))}
               />
             </Form.Item>
-            <Form.Item
-              label={t("filament.fields.settings_extruder_temp")}
-              className={assist.cls("settings_extruder_temp")}
-              name={["settings_extruder_temp"]}
-              rules={[{ required: false, type: "number", min: 0 }]}
-            >
-              <InputNumber addonAfter="°C" precision={0} style={{ width: "100%" }} />
-            </Form.Item>
-            <Form.Item
-              label={t("filament.fields.settings_bed_temp")}
-              className={assist.cls("settings_bed_temp")}
-              name={["settings_bed_temp"]}
-              rules={[{ required: false, type: "number", min: 0 }]}
-            >
-              <InputNumber addonAfter="°C" precision={0} style={{ width: "100%" }} />
-            </Form.Item>
-          </Col>
-        </Row>
-        {/* Only shown once a barcode or photo lookup has filled it in */}
-        <Form.Item
-          label={t("filament.fields.article_number")}
-          help={t("filament.fields_help.article_number")}
-          className={assist.cls("article_number")}
-          name={["article_number"]}
-          hidden={!watchedArticleNumber}
-        >
-          <Input maxLength={64} />
-        </Form.Item>
-        <Divider />
-        <Typography.Title level={5}>Create Spools</Typography.Title>
-        <div style={{ display: "flex", alignItems: "center", gap: 24, marginBottom: 8 }}>
-          <InputNumber
-            min={0}
-            max={100}
-            precision={0}
-            value={spoolQuantity}
-            onChange={(v) => setSpoolQuantity(v ?? 0)}
-            style={{ width: 120 }}
-          />
-          {spoolQuantity > 0 && (
-            <Checkbox checked={addToPrintQueue} onChange={(e) => setAddToPrintQueue(e.target.checked)}>
-              Add to print queue
-            </Checkbox>
           )}
-        </div>
-        {spoolQuantity > 0 && (
-          <Form.Item label="Print labels" style={{ marginBottom: 0 }}>
-            <Select
-              allowClear
-              placeholder="Select a print preset (optional)"
-              style={{ width: "50%" }}
-              value={selectedPrintPresetId}
-              onChange={(v) => {
-                setSelectedPrintPresetId(v);
-                if (v) setAddToPrintQueue(false);
-              }}
-              options={printPresets?.map((p) => ({
-                label: p.labelSettings.printSettings.name || "Unnamed preset",
-                value: p.labelSettings.printSettings.id,
-              }))}
-            />
-          </Form.Item>
-        )}
-        <Modal
-          open={printModalOpen}
-          onCancel={() => {
-            setPrintModalOpen(false);
-            redirect(redirectAfterPrintRef.current);
-          }}
-          width="95vw"
-          style={{ top: 20 }}
-          title="Print Labels"
-          footer={null}
-          destroyOnHidden
-        >
-          <SpoolQRCodePrintingDialog
-            spoolIds={printModalSpoolIds}
-            onClose={() => {
+          <Modal
+            open={printModalOpen}
+            onCancel={() => {
               setPrintModalOpen(false);
               redirect(redirectAfterPrintRef.current);
             }}
-          />
-        </Modal>
-      </Form>
+            width="95vw"
+            style={{ top: 20 }}
+            title="Print Labels"
+            footer={null}
+            destroyOnHidden
+          >
+            <SpoolQRCodePrintingDialog
+              spoolIds={printModalSpoolIds}
+              onClose={() => {
+                setPrintModalOpen(false);
+                redirect(redirectAfterPrintRef.current);
+              }}
+            />
+          </Modal>
+        </Form>
       </Create>
     </>
   );
